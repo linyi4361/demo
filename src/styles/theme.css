@@ -1,0 +1,108 @@
+:root {
+  --bg-color: #ffffff;
+  --text-color: #333333;
+  --border-color: #e5e5e5;
+  --hover-color: #f5f5f5;
+  --header-bg: #ffffff;
+  --footer-bg: #ffffff;
+  --chat-bg: #ffffff;
+  --input-bg: #ffffff;
+}
+
+[data-theme='dark'] {
+  --bg-color: #000000;
+  --text-color: #ffffff;
+  --border-color: #333333;
+  --hover-color: #1a1a1a;
+  --header-bg: #000000;
+  --footer-bg: #000000;
+  --chat-bg: #000000;
+  --input-bg: #1a1a1a;
+}
+
+body {
+  background-color: var(--bg-color);
+  color: var(--text-color);
+}
+
+/* 覆盖 Element Plus 的默认变量 */
+:root {
+  --el-color-primary: #666666 !important;
+  --el-input-border-color: var(--border-color) !important;
+  --el-input-hover-border-color: #666666 !important;
+  --el-input-focus-border-color: #666666 !important;
+}
+
+/* 深色模式下的特殊处理 */
+[data-theme='dark'] {
+  --el-text-color-primary: #ffffff !important;
+  --el-text-color-regular: #e5e5e5 !important;
+  --el-border-color: #333333 !important;
+}
+
+.el-button {
+  --el-button-hover-text-color: var(--text-color);
+  --el-button-hover-bg-color: var(--hover-color);
+}
+
+/* 输入框样式覆盖 */
+.el-input__wrapper,
+.el-textarea__wrapper {
+  background-color: var(--input-bg) !important;
+  box-shadow: 0 0 0 1px var(--el-input-border-color) inset !important;
+}
+
+.el-input__wrapper.is-focus,
+.el-textarea__wrapper.is-focus {
+  box-shadow: 0 0 0 1px #666666 inset !important;
+}
+
+.el-input__wrapper:hover,
+.el-textarea__wrapper:hover {
+  box-shadow: 0 0 0 1px #666666 inset !important;
+}
+
+/* 禁用默认的蓝色边框 */
+.el-textarea__inner:focus,
+.el-input__inner:focus {
+  outline: none !important;
+  border-color: #666666 !important;
+}
+
+.el-input__wrapper.is-focus,
+.el-textarea__wrapper.is-focus {
+  border-color: #666666 !important;
+  box-shadow: 0 0 0 1px #666666 inset !important;
+}
+
+.el-input.is-focus .el-input__wrapper,
+.el-textarea.is-focus .el-textarea__wrapper {
+  box-shadow: 0 0 0 1px #666666 inset !important;
+}
+
+/* 深色模式下的输入框文字颜色 */
+[data-theme='dark'] .el-textarea__inner,
+[data-theme='dark'] .el-input__inner {
+  color: #ffffff !important;
+}
+
+.el-dropdown-menu {
+  background-color: var(--bg-color) !important;
+  border-color: var(--border-color) !important;
+}
+
+.el-dropdown-menu__item {
+  color: var(--text-color) !important;
+}
+
+.el-dropdown-menu__item:hover {
+  background-color: var(--hover-color) !important;
+}
+
+/* 深色模式下的其他文本颜色 */
+[data-theme='dark'] .chat-title,
+[data-theme='dark'] .chat-time,
+[data-theme='dark'] .footer-info,
+[data-theme='dark'] .empty-state {
+  color: #ffffff !important;
+} 

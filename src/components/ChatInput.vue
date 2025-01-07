@@ -24,51 +24,93 @@
 import { ref } from 'vue'
 
 const props = defineProps({
-  loading: Boolean
+  loading: {
+    type: Boolean,
+    default: false
+  }
 })
 
 const emit = defineEmits(['send'])
+
 const message = ref('')
 
 const handleSend = () => {
-  if (!message.value.trim() || props.loading) return
+  if (!message.value.trim()) return
   emit('send', message.value)
   message.value = ''
 }
 </script>
 
 <style scoped>
-/* .chat-input {
-  background: white;
-  border-radius: 8px;
-  border: 1px solid #e5e5e5;
-} */
+.chat-input {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
 
 .input-container {
   display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  padding: 10px;
+  gap: 12px;
+}
+
+.el-input {
+  flex: 1;
 }
 
 :deep(.el-textarea__inner) {
   min-height: 44px !important;
-  max-height: 200px;
-  padding: 12px 16px;
-  font-size: 14px;
-  border-radius: 8px;
+  max-height: 44px;
+  padding: 10px 12px;
   resize: none;
+  border-radius: 8px;
 }
 
-/* 添加聚焦时的样式 */
-:deep(.el-textarea__inner:focus) {
-  border-color: #f8f8f8 !important;
-  box-shadow: 0 0 0 1px #f8f8f8 !important;
+:deep(.el-textarea__wrapper) {
+  box-shadow: 0 0 0 1px #e5e5e5 inset !important;
+}
+
+:deep(.el-textarea__wrapper.is-focus) {
+  box-shadow: 0 0 0 1px #666666 inset !important;
+}
+
+:deep(.el-textarea__wrapper:hover) {
+  box-shadow: 0 0 0 1px #666666 inset !important;
 }
 
 .send-button {
-  flex-shrink: 0;
+  width: 80px;
   height: 44px;
-  padding: 0 20px;
+  border-radius: 8px;
 }
-</style> 
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .input-container {
+    gap: 8px;
+  }
+
+  :deep(.el-textarea__inner) {
+    min-height: 40px !important;
+    max-height: 40px;
+    padding: 8px;
+    font-size: 14px;
+  }
+
+  .send-button {
+    width: 60px;
+    height: 40px;
+    font-size: 14px;
+  }
+}
+
+/* 大屏幕适配 */
+@media (min-width: 1920px) {
+  .chat-input {
+    max-width: 1400px;
+  }
+
+  :deep(.el-textarea__inner) {
+    font-size: 16px;
+  }
+}
+</style>

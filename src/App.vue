@@ -1,26 +1,12 @@
 <template>
-  <div class="app-container">
-    <Sidebar />
-    <div class="main-content">
-      <router-view></router-view>
-    </div>
-  </div>
+  <Sidebar ref="sidebarRef" />
+  <router-view></router-view>
 </template>
 
 <script setup>
-import 'element-plus/dist/index.css'
+import { ref, provide } from 'vue'
 import Sidebar from '@/components/Sidebar.vue'
-</script>
 
-<style>
-.app-container {
-  display: flex;
-  height: 100vh;
-  overflow: hidden;
-}
-
-.main-content {
-  flex: 1;
-  overflow: hidden;
-}
-</style> 
+const sidebarRef = ref(null)
+provide('sidebarRef', sidebarRef)
+</script> 

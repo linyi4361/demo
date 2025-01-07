@@ -54,11 +54,30 @@ export const useChatStore = defineStore('chat', () => {
     saveCurrentChat()
   }
 
+  const generateResponse = async (content) => {
+    try {
+      loading.value = true
+      const messageHistory = [{
+        role: 'user',
+        content: content
+      }]
+      const response = await sendMessage(content, messageHistory)
+      return formatCodeResponse(response.choices[0].message.content)
+    } catch (error) {
+      console.error('Generate response error:', error)
+      throw error
+    } finally {
+      loading.value = false
+    }
+  }
+
   return {
     messages,
     loading,
     sendMessage: handleSendMessage,
     clearMessages,
-    loadHistoryChat
+    loadHistoryChat,
+    generateResponse,
+    saveCurrentChat
   }
 }) 

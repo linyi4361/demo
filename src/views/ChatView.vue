@@ -3,14 +3,17 @@
     <header class="chat-header">
       <div class="header-content">
         <h2>小明 ChatGPT</h2>
-        <el-button 
-          v-if="messages.length" 
-          class="clear-button" 
-          link
-          @click="clearChat"
-        >
-          清空对话
-        </el-button>
+        <div class="header-actions">
+          <el-button 
+            v-if="messages.length" 
+            class="clear-button" 
+            link
+            @click="clearChat"
+          >
+            {{ $t('message.chat.clear') }}
+          </el-button>
+          <AppSettings />
+        </div>
       </div>
     </header>
     
@@ -52,6 +55,7 @@ import ChatMessage from '@/components/ChatMessage.vue'
 import ChatInput from '@/components/ChatInput.vue'
 import { ElMessage } from 'element-plus'
 import { inject } from 'vue'
+import AppSettings from '@/components/AppSettings.vue'
 
 const chatStore = useChatStore()
 const { messages, loading } = storeToRefs(chatStore)
@@ -114,14 +118,20 @@ const clearChat = () => {
 // 重新生成回答
 const handleRegenerate = async (message) => {
   try {
-    // 获取当前消息的上一条消息（用户的问题）
     const messageIndex = messages.value.indexOf(message)
     if (messageIndex > 0) {
       const userMessage = messages.value[messageIndex - 1]
-      await chatStore.sendMessage(userMessage.content)
-      scrollToBottom()
+      message.content = '正在重新生成回答...'
+      
+      // 直接调用 store 实例的方法
+      const response = await chatStore.generateResponse(userMessage.content)
+      message.content = response
+      
+      // 保存到本地存储
+      chatStore.saveCurrentChat()
     }
   } catch (error) {
+    console.error('Regenerate error:', error)  // 添加错误日志
     ElMessage.error('重新生成失败：' + error.message)
   }
 }
@@ -132,12 +142,11 @@ const handleRegenerate = async (message) => {
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: #ffffff;
+  background-color: var(--chat-bg);
 }
 
 .chat-header {
-  /* border-bottom: 1px solid #e5e5e5; */
-  background: white;
+  background: var(--header-bg);
   height: 60px;
   display: flex;
   align-items: center;
@@ -147,10 +156,10 @@ const handleRegenerate = async (message) => {
   right: 0;
   z-index: 10;
   text-align: center;
-
 }
+
 .header-content {
-  max-width: 800px;
+  max-width: 1200px;
   width: 100%;
   margin: 0 auto;
   padding: 0 20px;
@@ -170,7 +179,51 @@ const handleRegenerate = async (message) => {
   flex: 1;
   overflow-y: auto;
   padding: 60px 0 160px;
-  scroll-behavior: smooth; /* 添加平滑滚动效果 */
+  scroll-behavior: smooth;
+}
+
+/* 设置滚动条样式 */
+.chat-messages::-webkit-scrollbar {
+  width: 6px;  /* 减小滚动条宽度 */
+  background-color: transparent;  /* 滚动条整体背景透明 */
+}
+
+.chat-messages::-webkit-scrollbar-track {
+  background: transparent;  /* 滚动条轨道背景透明 */
+  border: none;  /* 移除边框 */
+}
+
+.chat-messages::-webkit-scrollbar-track-piece {
+  background: transparent;  /* 轨道片段背景透明 */
+}
+
+.chat-messages::-webkit-scrollbar-thumb {
+  background-color: transparent;  /* 滑块背景透明 */
+  border: none;  /* 移除边框 */
+  box-shadow: none;  /* 移除阴影 */
+}
+
+.chat-messages::-webkit-scrollbar-corner {
+  background: transparent;  /* 滚动条交汇处透明 */
+}
+
+/* 鼠标悬停时才显示滚动条 */
+.chat-messages:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.1);  /* 悬停时显示半透明滑块 */
+  border-radius: 3px;  /* 圆角 */
+}
+
+[data-theme='dark'] .chat-messages:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.1);  /* 深色模式下的滑块颜色 */
+}
+
+/* 鼠标按下滚动条时的样式 */
+.chat-messages::-webkit-scrollbar-thumb:active {
+  background-color: rgba(0, 0, 0, 0.2);  /* 按下时稍微加深 */
+}
+
+[data-theme='dark'] .chat-messages::-webkit-scrollbar-thumb:active {
+  background-color: rgba(255, 255, 255, 0.2);  /* 深色模式下按下时的颜色 */
 }
 
 .empty-state {
@@ -190,13 +243,12 @@ const handleRegenerate = async (message) => {
   bottom: 0;
   left: 0;
   right: 0;
-  background: white;
-  /* border-top: 1px solid #e5e5e5; */
+  background: var(--footer-bg);
   padding: 20px 0;
 }
 
 .footer-content {
-  max-width: 800px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 0 20px;
 }
@@ -211,5 +263,46 @@ const handleRegenerate = async (message) => {
 .clear-button {
   font-size: 14px;
   color: #666;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .chat-header {
+    height: 50px;
+  }
+
+  .header-content {
+    padding: 0 10px;
+  }
+
+  .chat-header h2 {
+    font-size: 18px;
+  }
+
+  .chat-messages {
+    padding: 50px 0 140px;
+  }
+
+  .chat-footer {
+    padding: 10px 0;
+  }
+
+  .footer-content {
+    padding: 0 10px;
+  }
+}
+
+/* 大屏幕适配 */
+@media (min-width: 1920px) {
+  .header-content,
+  .footer-content {
+    max-width: 1400px;
+  }
 }
 </style> 

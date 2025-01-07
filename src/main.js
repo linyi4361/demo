@@ -5,16 +5,23 @@ import 'element-plus/dist/index.css'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import App from './App.vue'
 import router from './router'
+import i18n from './locales'
+import './styles/theme.css'
 
 const app = createApp(App)
 
 app.use(createPinia())
 app.use(ElementPlus)
 app.use(router)
+app.use(i18n)
 
 // 注册所有图标
 for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
   app.component(key, component)
 }
+
+// 初始化主题
+const theme = localStorage.getItem('theme') || 'light'
+document.documentElement.setAttribute('data-theme', theme)
 
 app.mount('#app') 

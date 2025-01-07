@@ -169,48 +169,82 @@ const handleCopy = async () => {
 </script>
 
 <style scoped>
-/* .message {
-  padding: 16px 0;
-} */
+.message {
+  transition: background-color 0.3s;
+}
 
 .message-inner {
-  max-width: 800px;
+  max-width: 1200px;
   margin: 0 auto;
+  padding: 0 20px;
   display: flex;
   gap: 16px;
-  padding: 0 20px;
   align-items: flex-start;
 }
 
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .message-inner {
+    padding: 0 10px;
+    gap: 10px;
+  }
+
+  .avatar {
+    width: 32px;
+    height: 32px;
+    margin-top: 10px;
+  }
+
+  .message-content {
+    font-size: 14px;
+  }
+}
+
+/* 大屏幕适配 */
+@media (min-width: 1920px) {
+  .message-inner {
+    max-width: 1400px;
+  }
+
+  .message-content {
+    font-size: 18px;
+  }
+}
+
+/* AI 消息的背景色 */
+.message.assistant {
+  background-color: #ffffff;
+}
+
+[data-theme='dark'] .message.assistant {
+  background-color: #000000;
+}
+
+/* 用户消息的背景色 */
+.message.user {
+  background-color: var(--bg-color);
+}
+
 .avatar {
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  border-radius: 2px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
   overflow: hidden;
-  transform: translateY(4px);
-  margin-top: 9px;
+  flex-shrink: 0;
+  margin-top: 14px;
 }
 
 .avatar img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
 }
 
 .message-content {
   flex: 1;
+  min-width: 0;
+  font-size: 16px;
   line-height: 1.6;
-  font-size: 14px;
-}
-
-.assistant {
-  background-color: #ffffff;
-}
-
-.user {
-  background-color: #ffffff;
 }
 
 :deep(.code-block) {
@@ -335,7 +369,7 @@ const handleCopy = async () => {
 .loading-dot {
   position: absolute;
   left: -3px;
-  top: 84%;
+  top: 106%;
   transform: translateY(-50%);
   width: 10px;
   height: 10px;

@@ -88,7 +88,7 @@ import dayjs from 'dayjs'
 
 const router = useRouter()
 const chatStore = useChatStore()
-const isCollapsed = ref(false)
+const isCollapsed = ref(true)
 const searchQuery = ref('')
 const currentChatId = ref(null)
 const showSearch = ref(false)
@@ -126,6 +126,17 @@ const createNewChat = () => {
   // 创建新对话
   const newChatId = Date.now()
   currentChatId.value = newChatId
+  
+  // 添加一个新的空对话到历史记录
+  const emptyChat = {
+    id: newChatId,
+    title: '新对话',
+    time: new Date(),
+    messages: []
+  }
+  chats.value.unshift(emptyChat)
+  saveChats()
+  
   router.push(`/chat/${newChatId}`)
 }
 
@@ -242,7 +253,9 @@ const deleteChat = (chatId) => {
 }
 
 defineExpose({
-  currentChatId
+  currentChatId,
+  isCollapsed,
+  toggleSidebar
 })
 </script>
 
@@ -251,18 +264,46 @@ defineExpose({
   position: fixed;
   top: 0;
   left: 0;
-  width: 260px;
+  width: 240px;
   height: 100vh;
-  background: #f8f8f8;
-  border-right: 1px solid #e5e5e5;
-  transition: all 0.3s;
+  background: var(--bg-color);
+  border-right: 1px solid var(--border-color);
+  transition: all 0.3s ease;
   display: flex;
   flex-direction: column;
   z-index: 1000;
+  overflow: hidden;
+  transform: translateX(0);
 }
 
 .sidebar.collapsed {
-  width: 60px;
+  transform: translateX(-100%);
+}
+
+/* 移动端样式 */
+@media (max-width: 768px) {
+  .sidebar {
+    width: 100%;
+  }
+
+  .sidebar.collapsed {
+    transform: translateX(-100%);
+  }
+}
+
+/* 大屏幕适配 */
+@media (min-width: 1920px) {
+  .sidebar {
+    width: 280px;
+  }
+
+  .sidebar.collapsed {
+    transform: translateX(-100%);
+  }
+
+  .history-list {
+    width: 280px;
+  }
 }
 
 .sidebar-header {
@@ -298,7 +339,16 @@ defineExpose({
 .history-list {
   flex: 1;
   overflow-y: auto;
-  padding: 8px;
+  padding: 20px;
+  width: 240px;
+  box-sizing: border-box;
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+
+/* 隐藏 Webkit 浏览器的滚动条 */
+.history-list::-webkit-scrollbar {
+  display: none;
 }
 
 .history-item {
@@ -310,30 +360,39 @@ defineExpose({
   border-radius: 6px;
   cursor: pointer;
   margin-bottom: 4px;
-  background: #fff;
+  background: var(--input-bg);
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .history-item:hover {
-  background: #f0f0f0;
+  background: var(--hover-color);
 }
 
 .history-item.active {
-  background: #e8e8e8;
+  background: var(--hover-color);
 }
 
 .chat-info {
   flex: 1;
   min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .chat-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-color);
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .chat-time {
   font-size: 12px;
-  color: #999;
+  color: var(--secondary-text-color);
 }
 
 .chat-actions {
