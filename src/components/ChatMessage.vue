@@ -1,17 +1,20 @@
 <template>
   <div class="message" :class="message.role">
     <div class="message-inner">
-      <div class="avatar">
-        <img v-if="message.role === 'assistant'" :src="chatGPTIcon" alt="AI">
-        <img v-else :src="userIcon" alt="User">
+      <!-- 只在 AI 回答时显示头像 -->
+      <div class="avatar" v-if="message.role === 'assistant'">
+        <img :src="chatGPTIcon" alt="AI">
       </div>
-      <div class="message-content">
+      
+      <!-- 消息内容 -->
+      <div class="message-content" :class="{ 'user-message': message.role === 'user' }">
         <!-- 用户消息 -->
-        <div v-if="message.role === 'user'" v-html="formattedContent"></div>
+        <div v-if="message.role === 'user'" class="user-content" style="white-space: pre-wrap;">
+          {{ message.content }}
+        </div>
         <!-- AI 消息 -->
         <div v-else>
           <div class="assistant-content">
-            <!-- 根据不同情况显示内容 -->
             <div v-if="message.content" v-html="shouldUseTyping ? displayContent : formattedContent"></div>
             <div v-else class="loading-dot"></div>
           </div>
@@ -108,24 +111,23 @@ const typeWriter = (text, callback) => {
 }
 
 onMounted(() => {
-  // 如果消息已经有内容，说明是历史对话或刷新页面，直接显示
-  if (props.message.content) {
-    shouldUseTyping.value = false
-    displayText.value = props.message.content
-  } else {
-    shouldUseTyping.value = true
-  }
+  // 所有内容直接显示，不使用打字效果
+  shouldUseTyping.value = false
+  displayText.value = props.message.content
 })
 
 // 监听消息变化
 watch(() => props.message.content, (newContent) => {
-  if (props.message.role === 'assistant' && shouldUseTyping.value) {
+  if (props.message.role === 'assistant' && !props.message.isHistory) {
+    // 只有新的 AI 回答才使用打字效果
     if (typeInterval.value) {
       clearInterval(typeInterval.value)
     }
+    shouldUseTyping.value = true
     typeWriter(newContent)
-  } else if (props.message.role === 'assistant') {
-    // 直接显示内容
+  } else {
+    // 历史消息和用户消息直接显示
+    shouldUseTyping.value = false
     displayText.value = newContent
   }
 }, { immediate: true })
@@ -170,6 +172,7 @@ const handleCopy = async () => {
 
 <style scoped>
 .message {
+  padding: 12px 0;
   transition: background-color 0.3s;
 }
 
@@ -182,47 +185,40 @@ const handleCopy = async () => {
   align-items: flex-start;
 }
 
-/* 响应式设计 */
-@media (max-width: 768px) {
-  .message-inner {
-    padding: 0 10px;
-    gap: 10px;
-  }
-
-  .avatar {
-    width: 32px;
-    height: 32px;
-    margin-top: 10px;
-  }
-
-  .message-content {
-    font-size: 14px;
-  }
+/* 用户消息靠右显示 */
+.message.user .message-inner {
+  justify-content: flex-end;
 }
 
-/* 大屏幕适配 */
-@media (min-width: 1920px) {
-  .message-inner {
-    max-width: 1400px;
-  }
-
-  .message-content {
-    font-size: 18px;
-  }
+/* 用户消息样式 */
+.user-message {
+  max-width: 80%;  /* 限制最大宽度 */
+  display: flex;
+  justify-content: flex-end;  /* 内容靠右对齐 */
 }
 
-/* AI 消息的背景色 */
-.message.assistant {
-  background-color: #ffffff;
+.user-content {
+  background-color: rgb(243, 243, 243);
+  padding: 16px 20px;
+  border-radius: 12px;
+  color: #000000;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  display: inline-block;
+  max-width: fit-content;
+  word-break: break-word;
+  line-height: 1.6;
 }
 
-[data-theme='dark'] .message.assistant {
-  background-color: #000000;
+/* AI 消息样式 - 移除背景和阴影 */
+.assistant-content {
+  padding: 16px 0;
+  line-height: 1.6;
 }
 
-/* 用户消息的背景色 */
-.message.user {
-  background-color: var(--bg-color);
+/* 深色模式下的用户消息样式 */
+[data-theme='dark'] .user-content {
+  background-color: #1a1a1a;
+  color: #ffffff;
 }
 
 .avatar {
@@ -231,7 +227,7 @@ const handleCopy = async () => {
   border-radius: 50%;
   overflow: hidden;
   flex-shrink: 0;
-  margin-top: 14px;
+  margin-top: 8px;
 }
 
 .avatar img {
@@ -245,8 +241,10 @@ const handleCopy = async () => {
   min-width: 0;
   font-size: 16px;
   line-height: 1.6;
+  padding: 0 0;
 }
 
+/* 代码块样式 */
 :deep(.code-block) {
   margin: 0;
   background: #f8f8f8;
@@ -258,7 +256,34 @@ const handleCopy = async () => {
   align-items: center;
   padding: 8px 16px;
   background: #f8f8f8;
-  margin: -42px 0
+  margin: -42px 0;
+}
+
+:deep(.code-content) {
+  margin: -20px 0;
+  padding: 16px;
+  background: #f8f8f8;
+  overflow-x: auto;
+}
+
+/* 深色模式下的代码块样式 - 使用更高优先级 */
+html[data-theme='dark'] .message :deep(.code-block),
+html[data-theme='dark'] .message :deep(.code-header),
+html[data-theme='dark'] .message :deep(.code-content) {
+  background-color: #1a1a1a !important;
+}
+
+html[data-theme='dark'] .message :deep(.code-content code) {
+  color: #e5e5e5 !important;
+}
+
+html[data-theme='dark'] .message :deep(.code-lang),
+html[data-theme='dark'] .message :deep(.copy-button) {
+  color: #e5e5e5 !important;
+}
+
+html[data-theme='dark'] .message :deep(.copy-button:hover) {
+  color: #ffffff !important;
 }
 
 :deep(.code-lang) {
@@ -363,13 +388,13 @@ const handleCopy = async () => {
 .assistant-content {
   position: relative;
   min-height: 24px;
-  padding: 4px 0;
+  padding: 0 0;
 }
 
 .loading-dot {
   position: absolute;
   left: -3px;
-  top: 106%;
+  top: 104%;
   transform: translateY(-50%);
   width: 10px;
   height: 10px;
@@ -405,5 +430,12 @@ const handleCopy = async () => {
 
 .action-button:hover {
   color: #333;
+}
+
+.user-content {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.6;
+  word-break: break-word;
+  padding: 8px 8px;
 }
 </style> 

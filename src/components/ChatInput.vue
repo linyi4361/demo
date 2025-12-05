@@ -5,9 +5,11 @@
         v-model="message"
         type="textarea"
         :rows="1"
+        :autosize="{ minRows: 1, maxRows: 1 }"
         placeholder="给 ChatGPT 发送消息"
         resize="none"
-        @keydown.enter.prevent="handleSend"
+        @keydown.enter.exact.prevent="handleSend"
+        @keydown.shift.enter.prevent="handleNewLine"
       />
       <el-button
         class="send-button"
@@ -39,6 +41,10 @@ const handleSend = () => {
   emit('send', message.value)
   message.value = ''
 }
+
+const handleNewLine = (e) => {
+  message.value += '\n'
+}
 </script>
 
 <style scoped>
@@ -59,22 +65,39 @@ const handleSend = () => {
 
 :deep(.el-textarea__inner) {
   min-height: 44px !important;
-  max-height: 44px;
+  max-height: 120px !important;
   padding: 10px 12px;
   resize: none;
   border-radius: 8px;
+  background-color: var(--input-bg) !important;
+  color: var(--text-color) !important;
+  line-height: 1.5;
+  overflow-y: auto;
 }
 
 :deep(.el-textarea__wrapper) {
-  box-shadow: 0 0 0 1px #e5e5e5 inset !important;
+  box-shadow: 0 0 0 1px #666666 inset !important;
+  background-color: var(--input-bg) !important;
 }
 
 :deep(.el-textarea__wrapper.is-focus) {
   box-shadow: 0 0 0 1px #666666 inset !important;
+  background-color: var(--input-bg) !important;
 }
 
 :deep(.el-textarea__wrapper:hover) {
   box-shadow: 0 0 0 1px #666666 inset !important;
+  background-color: var(--input-bg) !important;
+}
+
+/* 深色模式特殊处理 */
+[data-theme='dark'] :deep(.el-textarea__inner) {
+  background-color: #1a1a1a !important;
+  color: #ffffff !important;
+}
+
+[data-theme='dark'] :deep(.el-textarea__wrapper) {
+  background-color: #1a1a1a !important;
 }
 
 .send-button {

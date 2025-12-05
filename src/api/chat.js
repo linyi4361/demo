@@ -11,7 +11,7 @@ const api = axios.create({
 export const sendMessage = async (messages) => {
   try {
     const response = await api.post('/chat/completions', {
-      model: 'deepseek-chat',
+      model: 'deepseek-reasoner',
       messages,
       stream: false
     })

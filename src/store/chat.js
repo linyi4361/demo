@@ -50,7 +50,10 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   const loadHistoryChat = (historyMessages) => {
-    messages.value = historyMessages
+    messages.value = historyMessages.map(msg => ({
+      ...msg,
+      isHistory: true
+    }))
     saveCurrentChat()
   }
 

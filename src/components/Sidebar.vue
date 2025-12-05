@@ -37,7 +37,11 @@
           <div class="chat-time">{{ formatTime(chat.time) }}</div>
         </div>
         <div class="chat-actions">
-          <el-dropdown trigger="click" @command="handleCommand($event, chat)">
+          <el-dropdown 
+            trigger="click" 
+            @command="handleCommand($event, chat)"
+            @visible-change="handleDropdownVisibility"
+          >
             <div class="action-dots">
               <span class="dot"></span>
               <span class="dot"></span>
@@ -58,24 +62,28 @@
           </el-dropdown>
         </div>
       </div>
-
-      <el-dialog
-        v-model="showRenameDialog"
-        title="重命名对话"
-        width="30%"
-        :show-close="false"
-        :close-on-click-modal="false"
-      >
-        <el-input v-model="newTitle" placeholder="请输入新的标题" />
-        <template #footer>
-          <span class="dialog-footer">
-            <el-button @click="showRenameDialog = false">取消</el-button>
-            <el-button type="info" @click="handleRename">确认</el-button>
-          </span>
-        </template>
-      </el-dialog>
     </div>
   </div>
+
+  <el-dialog
+    v-model="showRenameDialog"
+    title="重命名对话"
+    width="30%"
+    :show-close="false"
+    :close-on-click-modal="false"
+    :modal-append-to-body="true"
+    :append-to-body="true"
+    center
+    class="rename-dialog"
+  >
+    <el-input v-model="newTitle" placeholder="请输入新的标题" />
+    <template #footer>
+      <span class="dialog-footer">
+        <el-button @click="showRenameDialog = false">取消</el-button>
+        <el-button type="info" @click="handleRename">确认</el-button>
+      </span>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup>
@@ -96,38 +104,46 @@ const showSearch = ref(false)
 // 从 localStorage 加载历史对话
 const chats = ref(JSON.parse(localStorage.getItem('chatHistory') || '[]'))
 
-// 保存历史对话
+// 保存历史对话，限制最多保存10条
 const saveChats = () => {
+  // 如果超过10条，删除最旧的记录
+  if (chats.value.length > 10) {
+    // 按时间排序，保留最新的10条
+    chats.value.sort((a, b) => new Date(b.time) - new Date(a.time))
+    chats.value = chats.value.slice(0, 10)
+  }
   localStorage.setItem('chatHistory', JSON.stringify(chats.value))
 }
 
 // 创建新对话
 const createNewChat = () => {
-  // 如果当前有对话，保存为历史记录
-  const currentMessages = chatStore.messages
-  if (currentMessages.length > 0) {
-    // 查找第一条用户消息作为标题
-    const firstUserMessage = currentMessages.find(msg => msg.role === 'user')
-    const newChat = {
-      id: Date.now(),
-      title: firstUserMessage ? 
-        (firstUserMessage.content.slice(0, 20) + (firstUserMessage.content.length > 20 ? '...' : '')) : 
-        '新对话',
-      time: new Date(),
-      messages: [...currentMessages]
+  // 保存当前对话（如果不是空对话且有消息）
+  const currentChat = chats.value.find(c => c.id === currentChatId.value)
+  if (currentChat && chatStore.messages.length > 0) {
+    currentChat.messages = [...chatStore.messages]
+    
+    // 只有当有用户消息时才更新标题
+    const firstUserMessage = chatStore.messages.find(msg => msg.role === 'user')
+    if (firstUserMessage) {
+      currentChat.title = firstUserMessage.content.slice(0, 20) + 
+        (firstUserMessage.content.length > 20 ? '...' : '')
+      saveChats()
     }
-    chats.value.unshift(newChat)
-    saveChats()
   }
 
   // 清空当前对话
   chatStore.clearMessages()
   
-  // 创建新对话
+  // 创建新对话并更新路由
   const newChatId = Date.now()
   currentChatId.value = newChatId
   
-  // 添加一个新的空对话到历史记录
+  // 删除真正的空对话（没有任何消息的对话）
+  chats.value = chats.value.filter(chat => {
+    return chat.messages.length > 0
+  })
+  
+  // 添加新的空对话到历史记录
   const emptyChat = {
     id: newChatId,
     title: '新对话',
@@ -142,10 +158,17 @@ const createNewChat = () => {
 
 // 选择历史对话
 const selectChat = (chatId) => {
+  // 先保存当前对话
+  const currentChat = chats.value.find(c => c.id === currentChatId.value)
+  if (currentChat) {
+    currentChat.messages = [...chatStore.messages]
+    saveChats()
+  }
+
+  // 加载选中的对话
   const chat = chats.value.find(c => c.id === chatId)
   if (chat) {
     currentChatId.value = chatId
-    // 加载历史对话内容
     chatStore.loadHistoryChat([...chat.messages])
     router.push(`/chat/${chatId}`)
   }
@@ -188,6 +211,14 @@ const formatTime = (time) => {
 
 // 组件挂载时加载历史对话
 onMounted(() => {
+  const savedChats = JSON.parse(localStorage.getItem('chatHistory') || '[]')
+  if (savedChats.length > 0) {
+    // 按时间排序，保留最新的10条
+    savedChats.sort((a, b) => new Date(b.time) - new Date(a.time))
+    chats.value = savedChats.slice(0, 10)
+    saveChats() // 保存清理后的结果
+  }
+
   const chatId = router.currentRoute.value.params.id
   if (chatId) {
     selectChat(Number(chatId))
@@ -250,6 +281,13 @@ const deleteChat = (chatId) => {
       router.push('/')
     }
   }
+}
+
+// 添加下拉菜单可见性控制
+const dropdownVisible = ref(false)
+
+const handleDropdownVisibility = (visible) => {
+  dropdownVisible.value = visible
 }
 
 defineExpose({
@@ -396,12 +434,21 @@ defineExpose({
 }
 
 .chat-actions {
-  display: none;
+  visibility: hidden;  /* 改用 visibility 代替 display */
   margin-left: 8px;
+  opacity: 0;
+  transition: opacity 0.2s ease;  /* 添加过渡效果 */
 }
 
 .history-item:hover .chat-actions {
-  display: block;
+  visibility: visible;
+  opacity: 1;
+}
+
+/* 当下拉菜单打开时保持显示 */
+.chat-actions.visible {
+  visibility: visible;
+  opacity: 1;
 }
 
 .action-dots {
@@ -437,5 +484,35 @@ defineExpose({
 
 :deep(.el-input__wrapper) {
   background-color: #fff;
+}
+
+/* 弹窗样式 */
+:deep(.rename-dialog) {
+  position: fixed;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%);
+  margin: 0 !important;
+  z-index: 2001;  /* 确保在最上层 */
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+:deep(.el-dialog__body) {
+  padding: 20px;
+}
+
+:deep(.el-dialog__header) {
+  margin: 0;
+  padding: 20px 20px 0;
+}
+
+:deep(.el-dialog__footer) {
+  padding: 0 20px 20px;
 }
 </style>
